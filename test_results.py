@@ -83,7 +83,7 @@ pf._PLAYER_FULL_NAME_FORMATS = {}
 
 for name in ('gui', 'gui.battle_control', 'gui.battle_control.arena_info',
              'gui.battle_results', 'gui.battle_results.reusable',
-             'gui.battle_results.components',
+             'gui.battle_results.components', 'gui.battle_results.presenters',
              'gui.impl', 'gui.impl.battle', 'gui.impl.battle.battle_page',
              'gui.Scaleform', 'gui.Scaleform.daapi', 'gui.Scaleform.daapi.view',
              'gui.Scaleform.daapi.view.battle',
@@ -162,7 +162,19 @@ class PlayerNameBlock(object):
     """Mirror of components/shared.pyc: setRecord receives the reusable result."""
 
     def setRecord(self, result, reusable):
-        self.recorded = True
+        return result.realName
+
+
+class BattleResultsSubPresenter(object):
+    def packBattleResults(self, battleResults):
+        return [player.realName for player in battleResults.players]
+
+
+presenterPath = 'gui.battle_results.presenters.battle_results_sub_presenter'
+presenterModule = types.ModuleType(presenterPath)
+presenterModule.BattleResultsSubPresenter = BattleResultsSubPresenter
+sys.modules[presenterPath] = presenterModule
+sys.modules['gui.battle_results.presenters'].battle_results_sub_presenter = presenterModule
 
 
 br_components = types.ModuleType('gui.battle_results.components.shared')
@@ -421,23 +433,41 @@ mod.CONFIG._values['enemyPrefix'] = ''
 mod.IDENTITY._localTeam = None
 mod.ANONYMISER.reset()
 block = PlayerNameBlock()
-block.setRecord(None, _Reusable(2, uniqueID=111))
+first = _Reusable(2, uniqueID=111)
 garageAlly = BRPlayerInfo(dbID=9301, realName='GarageAlly', team=2)
 garageEnemy = BRPlayerInfo(dbID=9302, realName='GarageEnemy', team=1)
 check('after the Garage cleared the cache, team 2 still reads as ally',
-      garageAlly.realName == 'Ally_001', garageAlly.realName)
+      block.setRecord(garageAlly, first) == 'Ally_001')
 check('after the Garage cleared the cache, team 1 still reads as enemy',
-      garageEnemy.realName == 'Enemy_001', garageEnemy.realName)
+      block.setRecord(garageEnemy, first) == 'Enemy_001')
 
 # Opening an older result must use THAT result's side, not the previous one.
-mod.ANONYMISER.reset()
-block.setRecord(None, _Reusable(1, uniqueID=222))
-olderAlly = BRPlayerInfo(dbID=9401, realName='OlderAlly', team=1)
-olderEnemy = BRPlayerInfo(dbID=9402, realName='OlderEnemy', team=2)
+second = _Reusable(1, uniqueID=222)
+olderAlly = BRPlayerInfo(dbID=9302, realName='OlderAlly', team=1)
+olderEnemy = BRPlayerInfo(dbID=9301, realName='OlderEnemy', team=2)
 check('an older result on team 1 labels team 1 as ally',
-      olderAlly.realName == 'Ally_001', olderAlly.realName)
+      block.setRecord(olderAlly, second) == 'Ally_001')
 check('an older result on team 1 labels team 2 as enemy',
-      olderEnemy.realName == 'Enemy_001', olderEnemy.realName)
+      block.setRecord(olderEnemy, second) == 'Enemy_001')
+presenter = BattleResultsSubPresenter()
+def renderResult(reusable, players):
+    battleResults = type('BattleResults', (), {})()
+    battleResults.reusable = reusable
+    battleResults.players = players
+    return presenter.packBattleResults(battleResults)
+
+otherAlly = BRPlayerInfo(dbID=9303, realName='Third', team=2)
+mod.IDENTITY._localTeam = 1
+check('Random presenter reads result team before filling names',
+      renderResult(_Reusable(2, 333), [otherAlly, garageAlly, garageEnemy])
+      == ['Ally_001', 'Ally_002', 'Enemy_001'])
+check('same DBID changes sides between results without a reset',
+      renderResult(second, [olderEnemy, olderAlly]) == ['Enemy_001', 'Ally_001'])
+check('reopening with fresh data and reversed rows restores first numbering',
+      renderResult(_Reusable(2, 333), [garageAlly, otherAlly])
+      == ['Ally_002', 'Ally_001'])
+check('missing result team does not inherit last battle or live side',
+      renderResult(_Reusable(None, 444), [garageAlly]) == ['Player_001'])
 mod.IDENTITY._localTeam = 1
 mod.CONFIG._values['namePrefix'] = 'Player_'
 

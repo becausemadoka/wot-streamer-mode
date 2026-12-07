@@ -61,7 +61,7 @@ Install all three files in <game>/mods/<client version>/
 (<client version> is in <game>/version.xml, in the game folder):
 
   akemi.streamermode_<version>.wotmod  the mod
-  aslain.modmenu_2.1.16.wotmod         the settings menu
+  aslain.modmenu_2.1.21.wotmod         the settings menu
   net.openwg.gameface_1.2.2.wotmod     runtime the menu needs
 
 Replace <version> with the release number, e.g. 1.0.4.

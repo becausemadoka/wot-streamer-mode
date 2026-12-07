@@ -32,7 +32,7 @@ MOD_VERSION = '1.0.4'
 # These are NOT covered by this project's MIT licence.  DIST_FILES below makes
 # that visible to whoever opens the archive.
 VENDORED = [
-    'aslain.modmenu_2.1.16.wotmod',
+    'aslain.modmenu_2.1.21.wotmod',
     'net.openwg.gameface_1.2.2.wotmod',
 ]
 VENDOR_DIR = os.path.join(HERE, 'vendor')
@@ -42,17 +42,17 @@ This package contains third-party mods that are NOT part of akemi.streamermode
 and are NOT covered by its MIT licence.
 
 ------------------------------------------------------------------------------
-aslain.modmenu_2.1.16.wotmod
+aslain.modmenu_2.1.21.wotmod
 ------------------------------------------------------------------------------
 Mod Menu for World of Tanks
 Copyright (c) 2026 Aslain, https://aslain.com
 https://github.com/Aslain/modmenu
 
-Obtained from the upstream release v2.1.16; the SHA-256 of the file as published
+Obtained from the upstream release v2.1.21; the SHA-256 of the file as published
 there matches the copy in this archive, i.e. it is redistributed unchanged.
 
 Upstream SHA-256:
-4602135805d54e6610e95f0deafa03ded8ae63a705bd579fa4f0eecd285914f6
+87a674b63ae49677cd85b5fd40e148fea18a3a16d2c6738f0e85dc2a355bc032
 
 The repository is released under the MIT licence; the full text is reproduced
 at the end of this file.  The package's own NOTICE, which is included inside

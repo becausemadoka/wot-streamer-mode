@@ -47,7 +47,7 @@ python build_internal.py # -> dist_internal/（锁定版本的内部测试版）
 入口函数齐全。任何一项不通过都会中止构建，所以坏包不会在无提示的情况下产生。
 
 完整发布 zip 还需要把两个第三方包原样放进 `vendor/`：
-`aslain.modmenu_2.1.16.wotmod` 和 `net.openwg.gameface_1.2.2.wotmod`。它们不随
+`aslain.modmenu_2.1.21.wotmod` 和 `net.openwg.gameface_1.2.2.wotmod`。它们不随
 源码仓库提交，需从上游发布页获取；缺少时 `build.py` 会明确报错。
 
 `build_internal.py` 会复制源码、填入 `TARGET_VERSION`、编译后打包。锁定版在
@@ -87,7 +87,7 @@ foreach ($f in Get-ChildItem test_*.py) { py -2.7 $f.Name }
 | `test_bot_numbering.py` | 12 | 每台机器人编号互不相同且稳定 |
 | `test_tab_panel.py` | 24 | TAB 全屏战绩面板 + 军团标签 |
 | `test_tab_bot_numbers.py` | 13 | TAB 与战斗内面板编号一致 |
-| `test_results.py` | 40 | 结算界面：机器人与玩家、豁免规则、队伍视角 |
+| `test_results.py` | 44 | 结算界面：机器人与玩家、豁免规则、队伍视角 |
 | `test_results_numbers.py` | 17 | 结算编号与战斗内一致 |
 | `test_team_badges.py` | 21 | 团队战绩奖章隐藏 |
 | `test_profile_clan.py` | 18 | 结算军团隐藏 + 资料页开关 |
@@ -140,7 +140,7 @@ arena 里的 `team` 是**原始边号 1/2**，不是友军/敌军标志：玩家
 2. `player.arena.vehicles[playerVehicleID]['team']`
 3. arenaDP 的玩家载具记录 / 按 `ownDBID` 匹配
 
-本地队伍在 `Identity.resolve()` 时快照一次并缓存。但回到车库后这个缓存可能被清空，而结算界面还会显示上一场甚至更早的战果，所以姓名块（`PlayerNameBlock.setRecord`）会先读 `reusable.getPersonalTeam()`，把**这一份战果自己的队伍**记到 `_RESULTS_CONTEXT`，结算标签优先用它。TAB 的 `getAllies()/getEnemies()` 本身已相对本地玩家，因此不能把 1/2 原样传下去，要走 `_sideTeam()` 换算。
+随机战结算在 BattleResultsSubPresenter.packBattleResults 分发所选战果时读取 reusable.getPersonalTeam()。姓名打包器和旧版结算组件也在读取姓名前绑定该战果。每场战斗按 arenaUniqueID 独立分配标签与编号，渲染结束后恢复外层上下文。
 
 ## 配置
 

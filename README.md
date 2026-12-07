@@ -60,7 +60,7 @@ _NAME_FORMAT_CREW = ':{0} {1}:'        # bots.pyc L12
 | 文件 | 作用 |
 |---|---|
 | `akemi.streamermode_1.0.4.wotmod` | 插件本体 |
-| `aslain.modmenu_2.1.16.wotmod` | 游戏内设置菜单（依赖） |
+| `aslain.modmenu_2.1.21.wotmod` | 游戏内设置菜单（依赖） |
 | `net.openwg.gameface_1.2.2.wotmod` | Mod Menu 需要的运行环境 |
 
 把**这三个 `.wotmod` 一起**解压到：
@@ -163,7 +163,7 @@ py -2.7 test_results_numbers.py # 结算界面与面板编号一致（17 项）
 py -2.7 test_profile_clan.py # 结算军团隐藏 + 资料页开关（18 项）
 py -2.7 test_badges.py       # 奖章隐藏（43 项）
 py -2.7 test_team_badges.py  # 团队战绩奖章隐藏（21 项）
-py -2.7 test_results.py      # 结算界面机器人/玩家区分（40 项）
+py -2.7 test_results.py      # 结算界面机器人/玩家区分（44 项）
 py -2.7 test_prefix_language.py # 昵称/队伍前缀（42 项）
 py -2.7 test_surface_switches.py # 各界面开关与异常隔离（113 项）
 py -2.7 test_review_findings.py  # 复查问题回归（22 项）

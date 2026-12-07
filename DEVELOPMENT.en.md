@@ -51,7 +51,7 @@ python build_internal.py # -> dist_internal/ (version-locked test build)
 build, so a broken package cannot be produced silently.
 
 The full release zip also needs two third-party packages placed unchanged in
-`vendor/`: `aslain.modmenu_2.1.16.wotmod` and
+`vendor/`: `aslain.modmenu_2.1.21.wotmod` and
 `net.openwg.gameface_1.2.2.wotmod`. They are deliberately not committed; fetch
 them from their upstream release pages. `build.py` fails with a clear error if
 they are missing.
@@ -96,7 +96,7 @@ foreach ($f in Get-ChildItem test_*.py) { py -2.7 $f.Name }
 | `test_bot_numbering.py` | 12 | each bot gets a distinct, stable number |
 | `test_tab_panel.py` | 24 | TAB full-stats panel + clan tags |
 | `test_tab_bot_numbers.py` | 13 | TAB and in-battle numbers agree |
-| `test_results.py` | 40 | post-battle scoreboard: bots vs players, exemptions, team side |
+| `test_results.py` | 44 | post-battle scoreboard: bots vs players, exemptions, team side |
 | `test_results_numbers.py` | 17 | results numbering matches battle |
 | `test_team_badges.py` | 21 | team-stats badges hidden |
 | `test_profile_clan.py` | 18 | results clan hiding + profile switch |
@@ -158,12 +158,11 @@ through `_isAllyTeam(team)`, which uses `IDENTITY.localTeam()` as the reference:
 2. `player.arena.vehicles[playerVehicleID]['team']`
 3. the arenaDP record for our own vehicle / a match on `ownDBID`
 
-The local side is snapshotted in `Identity.resolve()` and cached, but returning
-to the Garage can clear it. Each result set therefore carries its own answer:
-`PlayerNameBlock.setRecord` reads `reusable.getPersonalTeam()` into
-`_RESULTS_CONTEXT` before any name is resolved, and the results path prefers
-that value. This also keeps an older result on the side it was actually played,
-instead of inheriting the last battle's side. `TabView.getAllies()` /
+Random Battle results bind the selected battle in
+`BattleResultsSubPresenter.packBattleResults`. The name packer and legacy
+results blocks also bind their result before reading names. Each battle uses
+its own label table keyed by arenaUniqueID and its own getPersonalTeam() value.
+Finishing a render restores the enclosing context. `TabView.getAllies()` /
 `getEnemies()` are already relative to the local player, so callers must go
 through `_sideTeam()` rather than passing 1/2 through unchanged.
 

@@ -31,6 +31,8 @@ failure cannot corrupt the client, and un-hooking restores everything exactly.
 import os
 import sys
 import traceback
+from collections import OrderedDict
+from contextlib import contextmanager
 
 import BigWorld
 
@@ -1134,14 +1136,15 @@ def _teamOf(obj):
     return None
 
 
-def _isAllyTeam(team, localTeam=None):
+_LIVE_TEAM = object()
+
+
+def _isAllyTeam(team, localTeam=_LIVE_TEAM):
     """True/False relative to the local player, or None when unknown."""
     team = _teamNumber(team)
     if team is None:
         return None
-    local = _teamNumber(localTeam)
-    if local is None:
-        local = IDENTITY.localTeam()
+    local = IDENTITY.localTeam() if localTeam is _LIVE_TEAM else _teamNumber(localTeam)
     if local is None:
         return None
     return team == local
@@ -1332,7 +1335,7 @@ class Anonymiser(object):
         return self.labelForID(key if key else id(playerVO), isBot=False,
                                team=team)
 
-    def labelForID(self, key, isBot=False, team=None, localTeam=None):
+    def labelForID(self, key, isBot=False, team=None, localTeam=_LIVE_TEAM):
         """Same numbering, addressed by raw DBID/session id or a bot identity.
 
         The TAB panel only gives us an integer id, and it must produce the SAME
@@ -1353,7 +1356,7 @@ class Anonymiser(object):
         isObjKey = isinstance(key, _ObjKey)
         if isObjKey:
             key = key.token
-        if team is None and not isBot and not isObjKey:
+        if team is None and localTeam is _LIVE_TEAM and not isBot and not isObjKey:
             team = self.teamFor(key)
         if not isBot:
             self.noteTeam(key, team)
@@ -1368,7 +1371,7 @@ class Anonymiser(object):
         # bot keys are namespaced so a bot and a player can never collide
         lookup = ('bot', key) if isBot else ('player', key)
         if self._pendingTeam and (_teamNumber(localTeam) is not None
-                                  or IDENTITY.localTeam() is not None):
+                                  or (localTeam is _LIVE_TEAM and IDENTITY.localTeam() is not None)):
             for pending in list(self._pendingTeam):
                 self._index.pop(pending, None)
             self._pendingTeam.clear()
@@ -1467,7 +1470,7 @@ class Anonymiser(object):
 
     # -- decisions ----------------------------------------------------------
 
-    def botDisplay(self, realName, key=None, isBot=True):
+    def botDisplay(self, realName, key=None, isBot=True, localTeam=_LIVE_TEAM):
         """Name to show for a bot, honouring the configured bot mode.
 
         ``key`` must identify THIS bot.  Bots expose no accountDBID and an empty
@@ -1492,7 +1495,7 @@ class Anonymiser(object):
         self.bindBotName(realName, key)
         if mode == BOT_MODE_SAME:
             # same numbering space as players
-            return self.labelForID(key, isBot=False)
+            return self.labelForID(key, isBot=False, localTeam=localTeam)
         return self.labelForID(key, isBot=True)
 
     # -- badges -------------------------------------------------------------
@@ -1996,10 +1999,11 @@ def _resultsClanAbbrev(playerInfo):
 # clear Identity's cached side.  Each result set carries its own answer --
 # _ReusableInfo.getPersonalTeam() reads personal.avatar.team -- so remember it
 # while the client is filling the scoreboard.
-_RESULTS_CONTEXT = {'arenaUniqueID': None, 'team': None}
+_RESULTS_CONTEXT = None
+_RESULT_LABELS = OrderedDict()
 
 
-def _rememberResultsTeam(reusable):
+def _readResultsTeam(reusable):
     """Capture the local side of the battle result currently being displayed."""
     if reusable is None:
         return None
@@ -2025,28 +2029,47 @@ def _rememberResultsTeam(reusable):
                 team = _teamOf(getter(None))
             except Exception:
                 team = None
-    if team is None:
-        return None
-    try:
-        _RESULTS_CONTEXT['arenaUniqueID'] = getattr(reusable,
-                                                    'arenaUniqueID', None)
-    except Exception:
-        _RESULTS_CONTEXT['arenaUniqueID'] = None
-    _RESULTS_CONTEXT['team'] = team
     return team
 
 
-def _resultsLocalTeam():
-    """Local side for the result set on screen, then the battle-time cache."""
-    team = _teamNumber(_RESULTS_CONTEXT.get('team'))
-    if team is not None:
-        return team
-    return IDENTITY.localTeam()
+@contextmanager
+def _selectedResult(reusable):
+    global _RESULTS_CONTEXT
+    team = _readResultsTeam(reusable)
+    key = getattr(reusable, 'arenaUniqueID', None) or _ObjKey(reusable)
+    entry = _RESULT_LABELS.pop(key, None) if reusable is not None else None
+    if entry is None or entry[0] != team:
+        entry = (team, Anonymiser())
+    if reusable is not None:
+        _RESULT_LABELS[key] = entry
+        if len(_RESULT_LABELS) > 64:
+            _RESULT_LABELS.popitem(last=False)
+    previous = _RESULTS_CONTEXT
+    _RESULTS_CONTEXT = entry
+    try:
+        yield
+    finally:
+        _RESULTS_CONTEXT = previous
 
 
 def _resetResultsContext():
-    _RESULTS_CONTEXT['arenaUniqueID'] = None
-    _RESULTS_CONTEXT['team'] = None
+    global _RESULTS_CONTEXT
+    _RESULTS_CONTEXT = None
+    _RESULT_LABELS.clear()
+
+
+def _hookPackBattleResults(original):
+    def packBattleResults(self, battleResults):
+        with _selectedResult(battleResults.reusable):
+            return original(self, battleResults)
+    return packBattleResults
+
+
+def _hookPackResultUserNames(original):
+    def packBaseUserNames(cls, model, playerInfo, vehicleInfo, battleResults):
+        with _selectedResult(battleResults.reusable):
+            return original(cls, model, playerInfo, vehicleInfo, battleResults)
+    return packBaseUserNames
 
 
 def _resultsLabel(playerInfo, realValue, raw):
@@ -2078,6 +2101,7 @@ def _resultsLabel(playerInfo, realValue, raw):
         real = getattr(playerInfo, '_PlayerInfo__realName', None)
         dbID = getattr(playerInfo, '_PlayerInfo__dbID', None)
 
+        localTeam, labels = _RESULTS_CONTEXT or (_LIVE_TEAM, ANONYMISER)
         if _resultsIsBot(playerInfo, dbID):
             if not CONFIG.botsAnonymised():
                 return realValue
@@ -2087,8 +2111,8 @@ def _resultsLabel(playerInfo, realValue, raw):
             # one bot three different numbers.  __realName is what the client
             # built from the bot table, so it is the same for all accessors.
             canonical = real or fake or raw or realValue
-            return ANONYMISER.botDisplay(
-                canonical, key=ANONYMISER.botKey(canonical, None))
+            return labels.botDisplay(
+                canonical, key=labels.botKey(canonical, None), localTeam=localTeam)
 
         # Checked BEFORE the native-anonymiser case: an exempted player must keep
         # their real name even if the game anonymised them for everyone else.
@@ -2103,8 +2127,7 @@ def _resultsLabel(playerInfo, realValue, raw):
         ANONYMISER.rememberRealName(dbID, source)
         if CONFIG.mode() == 'blank':
             return u''
-        return ANONYMISER.labelForID(dbID, team=_teamOf(playerInfo),
-                                     localTeam=_resultsLocalTeam())
+        return labels.labelForID(dbID, team=_teamOf(playerInfo), localTeam=localTeam)
     except Exception:
         # Fail closed: never hand back text we could not classify.
         logError('results label failed: %s' % traceback.format_exc())
@@ -2208,11 +2231,8 @@ def _hookResultsNameBlockSetRecord(original):
         reusable = kwargs.get('reusable')
         if reusable is None and args:
             reusable = args[-1]
-        try:
-            _rememberResultsTeam(reusable)
-        except Exception:
-            logError('results team capture failed: %s' % traceback.format_exc())
-        return original(self, *args, **kwargs)
+        with _selectedResult(reusable):
+            return original(self, *args, **kwargs)
     return setRecord
 
 
@@ -2354,11 +2374,8 @@ def _hookTeamStatsBadge(original):
     """
 
     def setRecord(self, result, reusable):
-        try:
-            _rememberResultsTeam(reusable)
-        except Exception:
-            pass
-        originalResult = original(self, result, reusable)
+        with _selectedResult(reusable):
+            originalResult = original(self, result, reusable)
         try:
             if not CONFIG.scope(KEY_SCOPE_RESULTS):
                 return originalResult
@@ -2402,11 +2419,8 @@ def _hookTeamBadgeBlock(original):
     """
 
     def setRecord(self, result, reusable):
-        try:
-            _rememberResultsTeam(reusable)
-        except Exception:
-            pass
-        originalResult = original(self, result, reusable)
+        with _selectedResult(reusable):
+            originalResult = original(self, result, reusable)
         try:
             if not CONFIG.scope(KEY_SCOPE_RESULTS):
                 return originalResult
@@ -2945,7 +2959,15 @@ class Installer(object):
         except Exception:
             logError('battle-results hook unavailable: %s' % traceback.format_exc())
 
-        # Every results name box goes through PlayerNameBlock.setRecord with the
+        try:
+            from gui.battle_results.presenters.battle_results_sub_presenter import BattleResultsSubPresenter
+            undo = patch(BattleResultsSubPresenter, 'packBattleResults', _hookPackBattleResults)
+            if undo:
+                self._undos.append(undo)
+        except Exception:
+            logError('results presenter hook unavailable: %s' % traceback.format_exc())
+
+        # Legacy results name boxes go through PlayerNameBlock.setRecord with the
         # reusable result object, which is where the local side for THIS result
         # can still be read (reusable.getPersonalTeam()).  The in-battle team
         # cache may already have been cleared by the Garage by then.
@@ -3073,6 +3095,9 @@ class Installer(object):
         # Results screen: badges are packed per player DBID.
         try:
             from gui.battle_results.presenters.packers.user_info import UserNames
+            undo = patch(UserNames, 'packBaseUserNames', _hookPackResultUserNames)
+            if undo:
+                self._undos.append(undo)
             undo = patch(UserNames, '_setBadges', _hookResultsSetBadges)
             if undo:
                 self._undos.append(undo)
