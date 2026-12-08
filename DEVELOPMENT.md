@@ -87,7 +87,7 @@ foreach ($f in Get-ChildItem test_*.py) { py -2.7 $f.Name }
 | `test_bot_numbering.py` | 12 | 每台机器人编号互不相同且稳定 |
 | `test_tab_panel.py` | 24 | TAB 全屏战绩面板 + 军团标签 |
 | `test_tab_bot_numbers.py` | 13 | TAB 与战斗内面板编号一致 |
-| `test_results.py` | 44 | 结算界面：机器人与玩家、豁免规则、队伍视角 |
+| `test_results.py` | 47 | 结算界面：机器人与玩家、豁免规则、队伍视角 |
 | `test_results_numbers.py` | 17 | 结算编号与战斗内一致 |
 | `test_team_badges.py` | 21 | 团队战绩奖章隐藏 |
 | `test_profile_clan.py` | 18 | 结算军团隐藏 + 资料页开关 |

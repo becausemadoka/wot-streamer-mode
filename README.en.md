@@ -79,14 +79,14 @@ results screen.
 
 ## Install
 
-Download **`akemi.streamermode_1.0.4.zip`** from
+Download **`akemi.streamermode_1.0.5.zip`** from
 [Releases](https://github.com/becausemadoka/wot-streamer-mode/releases)
 (`build/` when built locally). It holds three `.wotmod` packages and a
 `THIRD-PARTY-NOTICE.txt`:
 
 | File | Purpose |
 |---|---|
-| `akemi.streamermode_1.0.4.wotmod` | the mod itself |
+| `akemi.streamermode_1.0.5.wotmod` | the mod itself |
 | `aslain.modmenu_2.1.21.wotmod` | the in-game settings menu (dependency) |
 | `net.openwg.gameface_1.2.2.wotmod` | runtime Mod Menu requires |
 
@@ -209,7 +209,7 @@ py -2.7 test_results_numbers.py # results numbers match the battle (17)
 py -2.7 test_profile_clan.py # results clan hiding + profile switch (18)
 py -2.7 test_badges.py       # badge hiding (43)
 py -2.7 test_team_badges.py  # team-stats badge hiding (21)
-py -2.7 test_results.py      # results: bots vs players (44)
+py -2.7 test_results.py      # results: bots vs players (47)
 py -2.7 test_prefix_language.py # player/team prefixes (42)
 py -2.7 test_surface_switches.py # per-surface switches + failure isolation (113)
 py -2.7 test_review_findings.py  # review-finding regressions (22)

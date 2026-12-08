@@ -33,6 +33,7 @@ import sys
 import traceback
 from collections import OrderedDict
 from contextlib import contextmanager
+from weakref import WeakKeyDictionary
 
 import BigWorld
 
@@ -2001,6 +2002,7 @@ def _resultsClanAbbrev(playerInfo):
 # while the client is filling the scoreboard.
 _RESULTS_CONTEXT = None
 _RESULT_LABELS = OrderedDict()
+_RESULT_ROW_LABELS = WeakKeyDictionary()
 
 
 def _readResultsTeam(reusable):
@@ -2032,9 +2034,7 @@ def _readResultsTeam(reusable):
     return team
 
 
-@contextmanager
-def _selectedResult(reusable):
-    global _RESULTS_CONTEXT
+def _resultEntry(reusable):
     team = _readResultsTeam(reusable)
     key = getattr(reusable, 'arenaUniqueID', None) or _ObjKey(reusable)
     entry = _RESULT_LABELS.pop(key, None) if reusable is not None else None
@@ -2044,6 +2044,25 @@ def _selectedResult(reusable):
         _RESULT_LABELS[key] = entry
         if len(_RESULT_LABELS) > 64:
             _RESULT_LABELS.popitem(last=False)
+    return entry
+
+
+def _hookStoredResultInit(original):
+    def initResult(self, *args, **kwargs):
+        original(self, *args, **kwargs)
+        try:
+            entry = _resultEntry(self)
+            for dbID, playerInfo in self.players.getPlayerInfoIterator():
+                _RESULT_ROW_LABELS[playerInfo] = entry
+        except Exception:
+            logError('result roster binding failed: %s' % traceback.format_exc())
+    return initResult
+
+
+@contextmanager
+def _selectedResult(reusable):
+    global _RESULTS_CONTEXT
+    entry = _resultEntry(reusable)
     previous = _RESULTS_CONTEXT
     _RESULTS_CONTEXT = entry
     try:
@@ -2101,7 +2120,11 @@ def _resultsLabel(playerInfo, realValue, raw):
         real = getattr(playerInfo, '_PlayerInfo__realName', None)
         dbID = getattr(playerInfo, '_PlayerInfo__dbID', None)
 
-        localTeam, labels = _RESULTS_CONTEXT or (_LIVE_TEAM, ANONYMISER)
+        try:
+            entry = _RESULT_ROW_LABELS.get(playerInfo)
+        except TypeError:
+            entry = None
+        localTeam, labels = entry or _RESULTS_CONTEXT or (_LIVE_TEAM, ANONYMISER)
         if _resultsIsBot(playerInfo, dbID):
             if not CONFIG.botsAnonymised():
                 return realValue
@@ -2958,6 +2981,14 @@ class Installer(object):
                     self._undos.append(undo)
         except Exception:
             logError('battle-results hook unavailable: %s' % traceback.format_exc())
+
+        try:
+            from gui.battle_results.reusable import _ReusableInfo
+            undo = patch(_ReusableInfo, '__init__', _hookStoredResultInit)
+            if undo:
+                self._undos.append(undo)
+        except Exception:
+            logError('result roster hook unavailable: %s' % traceback.format_exc())
 
         try:
             from gui.battle_results.presenters.battle_results_sub_presenter import BattleResultsSubPresenter

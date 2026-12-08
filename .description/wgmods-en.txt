@@ -64,7 +64,7 @@ Install all three files in <game>/mods/<client version>/
   aslain.modmenu_2.1.21.wotmod         the settings menu
   net.openwg.gameface_1.2.2.wotmod     runtime the menu needs
 
-Replace <version> with the release number, e.g. 1.0.4.
+Replace <version> with the release number, e.g. 1.0.5.
 
 Nothing outside mods/ is touched. Mod Menu and Gameface are third-party work,
 redistributed unchanged under their own terms. Mod Menu's source repository is

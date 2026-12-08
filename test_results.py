@@ -118,7 +118,7 @@ class BRPlayerInfo(object):
                  '_PlayerInfo__fakeName', '_PlayerInfo__realName',
                  '_PlayerInfo__prebattleID', '_PlayerInfo__igrType',
                  '_PlayerInfo__clanInfo', '_PlayerInfo__isTeamKiller',
-                 'squadIndex', '_PlayerInfo__tags', '_PlayerInfo__vehicleID')
+                 'squadIndex', '_PlayerInfo__tags', '_PlayerInfo__vehicleID', '__weakref__')
 
     def __init__(self, dbID, realName, fakeName='', vehicleID=None,
                  clanAbbrev='', team=1):
@@ -156,6 +156,23 @@ brp = types.ModuleType('gui.battle_results.reusable.players')
 brp.PlayerInfo = BRPlayerInfo
 sys.modules['gui.battle_results.reusable.players'] = brp
 sys.modules['gui.battle_results.reusable'].players = brp
+
+
+class StoredResult(object):
+    def __init__(self, arenaID, team, rows):
+        self.arenaUniqueID = arenaID
+        self.team = team
+        self.players = self
+        self.rows = rows
+
+    def getPersonalTeam(self):
+        return self.team
+
+    def getPlayerInfoIterator(self):
+        return ((row._PlayerInfo__dbID, row) for row in self.rows)
+
+
+sys.modules['gui.battle_results.reusable']._ReusableInfo = StoredResult
 
 
 class PlayerNameBlock(object):
@@ -468,6 +485,17 @@ check('reopening with fresh data and reversed rows restores first numbering',
       == ['Ally_002', 'Ally_001'])
 check('missing result team does not inherit last battle or live side',
       renderResult(_Reusable(None, 444), [garageAlly]) == ['Player_001'])
+firstRow = BRPlayerInfo(dbID=9600, realName='Returning', team=2)
+secondRow = BRPlayerInfo(dbID=9600, realName='Returning', team=1)
+firstStored = StoredResult(555, 2, [firstRow])
+secondStored = StoredResult(666, 2, [secondRow])
+check('direct name reads use the owning result even before rendering',
+      (firstRow.realName, secondRow.fakeName) == ('Ally_001', 'Enemy_001'))
+with mod._selectedResult(secondStored):
+    check('older row keeps its own label while another result is rendering',
+          firstRow.fakeName == 'Ally_001')
+check('delayed reads keep opposite prefixes after both presenters return',
+      (secondRow.realName, firstRow.realName) == ('Enemy_001', 'Ally_001'))
 mod.IDENTITY._localTeam = 1
 mod.CONFIG._values['namePrefix'] = 'Player_'
 

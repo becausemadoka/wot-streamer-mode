@@ -96,7 +96,7 @@ foreach ($f in Get-ChildItem test_*.py) { py -2.7 $f.Name }
 | `test_bot_numbering.py` | 12 | each bot gets a distinct, stable number |
 | `test_tab_panel.py` | 24 | TAB full-stats panel + clan tags |
 | `test_tab_bot_numbers.py` | 13 | TAB and in-battle numbers agree |
-| `test_results.py` | 44 | post-battle scoreboard: bots vs players, exemptions, team side |
+| `test_results.py` | 47 | post-battle scoreboard: bots vs players, exemptions, team side |
 | `test_results_numbers.py` | 17 | results numbering matches battle |
 | `test_team_badges.py` | 21 | team-stats badges hidden |
 | `test_profile_clan.py` | 18 | results clan hiding + profile switch |

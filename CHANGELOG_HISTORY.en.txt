@@ -1,0 +1,106 @@
+AKEMI.STREAMERMODE - CHANGELOG
+Complete version history
+
+Game: World of Tanks 2.4.1
+Latest version: 1.0.5
+Order: newest first
+
+
+======================================================================
+1.0.5 - 2026-12-08
+======================================================================
+
+- Each player record keeps the label cache of its own battle result. Opening an older result or reading a name after the scoreboard has loaded preserves that battle's Ally or Enemy prefix and number.
+- Includes Aslain Mod Menu 2.1.21 and OpenWG Gameface 1.2.2.
+
+
+======================================================================
+1.0.4 - 2026-11-27
+======================================================================
+
+SEPARATE ALLY / ENEMY LABELS
+
+- Added independent ally and enemy prefixes, each with its own counter.
+- Chinese clients default to 友军_001 / 敌军_001; other languages default to Ally_001 / Enemy_001.
+- Team handling no longer assumes team 1 is always allies and team 2 is always enemies. Every label is classified relative to the local player's team.
+- When the local player is on team 2, team 2 receives the ally prefix and team 1 the enemy prefix; the opposite applies on team 1.
+- The same team decision is used by the players panel, minimap, messages, 3D markers, TAB full-stats page and post-battle results.
+- Temporary labels created before the local team is known are recalculated automatically once the side is resolved.
+
+POST-BATTLE RESULTS
+
+- The results screen now reads the local player's team from the specific battle result being displayed.
+- Ally and enemy labels remain correct after returning to the Garage.
+- Random Battle results read your team before filling player names. Each battle keeps its own labels and numbers, so the same player can appear as an ally in one result and an enemy in another.
+
+SETTINGS AND COMPATIBILITY
+
+- The settings page now has separate "Ally name prefix" and "Enemy name prefix" fields.
+- The settings template version is now 8; existing menu settings refresh and migrate normally.
+- The old namePrefix remains as a shared fallback, so existing configurations do not suddenly change labels.
+- Updated the bundled Aslain Mod Menu to 2.1.21.
+
+3D MARKER FIX
+
+- 3D overhead markers now hide only player nicknames and keep vehicle names and models visible.
+- A nickname that happens to match a vehicle name is still anonymised.
+
+DOCUMENTATION AND COVER
+
+- Installation instructions now point to version.xml in the game folder.
+- The cover shows the current client version badge and the new Ally_001 / Enemy_001 labels.
+
+Note: 1.0.4 includes every fix from 1.0.3.
+
+
+----------------------------------------------------------------------
+1.0.3 - 2026-11-22
+----------------------------------------------------------------------
+
+- Fixed 3D overhead markers incorrectly hiding vehicle names and models.
+- Separated the nickname display path from the vehicle-name path so only player nicknames are anonymised.
+- Added a compatibility fallback that keeps vehicle names visible when client functions are renamed.
+- Added a privacy regression test for a nickname that exactly matches a vehicle name; it is still masked.
+- Bundled Mod Menu remains 2.1.15 and Gameface remains 1.2.2.
+
+Note: 1.0.3 includes every fix from 1.0.2.
+
+
+----------------------------------------------------------------------
+1.0.2 - 2026-11-21
+----------------------------------------------------------------------
+
+INTERFACE AND SETTINGS
+
+- Split the players-panel switch from the TAB full-stats switch so the two side panels and the TAB page can be controlled independently.
+- Disabling a screen switch now leaves both names and badges unchanged on that screen.
+- The loading-screen team list and the in-battle side panels share one switch, preventing a mix of masked names and real names.
+- Fixed the settings-menu template cache; the settings template version moved from 4 to 7.
+
+PRIVACY AND RESULTS
+
+- The results screen now masks every stranger, including players already renamed by the game's own anonymiser.
+- Exempt players - yourself, friends, clanmates and platoon mates - still keep their real information.
+- Fixed badge hiding in team stats and when a results page is reopened.
+- Identity caches for friends, platoons and clans are cleared when switching accounts or entering the next battle, preventing stale exemptions.
+
+INSTALLATION AND RELEASE
+
+- The release package bundles Aslain Mod Menu 2.1.15 and OpenWG Gameface 1.2.2, so the in-game settings page works out of the box.
+- Added and corrected the full third-party licence texts and upstream attribution.
+- Expanded the Chinese and English privacy-boundary documentation, including surfaces and situations that are not covered.
+- The package contains three .wotmod files, THIRD-PARTY-NOTICE.txt, LICENSE and Chinese/English README files.
+
+
+----------------------------------------------------------------------
+1.0.1 - INITIAL PUBLIC RELEASE
+----------------------------------------------------------------------
+
+- First public release with in-battle anonymisation of stranger nicknames.
+- Strangers keep a stable label for the whole battle across the players panel, minimap, damage log, kill and event messages, 3D markers, death-cam panel and TAB full-stats page.
+- Yourself, friends, clanmates and platoon mates keep their real nicknames.
+- Official bots use a separate Bot_ prefix and counter.
+- Supports hiding badges, hiding clan tags, and showing real names in the player profile.
+- The default prefix follows the client language: Chinese clients use 玩家_, other languages use Player_.
+- Configurable through the in-game settings menu or directly through the configuration file.
+
